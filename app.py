@@ -61,6 +61,16 @@ def get_db_connection():
             cursor.execute("ALTER TABLE complaints ADD COLUMN assigned_admin_id INT NULL")
         if 'due_at' not in complaint_columns:
             cursor.execute("ALTER TABLE complaints ADD COLUMN due_at DATETIME NULL")
+        if 'resolution_notes' not in complaint_columns:
+            cursor.execute("ALTER TABLE complaints ADD COLUMN resolution_notes TEXT NULL")
+        if 'resolved_by_user_id' not in complaint_columns:
+            cursor.execute("ALTER TABLE complaints ADD COLUMN resolved_by_user_id INT NULL")
+        if 'resolved_at' not in complaint_columns:
+            cursor.execute("ALTER TABLE complaints ADD COLUMN resolved_at DATETIME NULL")
+        if 'closed_at' not in complaint_columns:
+            cursor.execute("ALTER TABLE complaints ADD COLUMN closed_at DATETIME NULL")
+        if 'reopen_reason' not in complaint_columns:
+            cursor.execute("ALTER TABLE complaints ADD COLUMN reopen_reason VARCHAR(255) NULL")
 
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS password_reset_tokens (
