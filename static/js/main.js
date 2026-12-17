@@ -1,8 +1,11 @@
 let activeComplaintId = null;
 let complaintsCache = [];
+let activeComplaintRating = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
     fetchComplaints();
+    loadNotifications();
+    renderDashboardCharts();
 
     const form = document.getElementById('complaintForm');
     if (form) {
@@ -51,6 +54,95 @@ document.addEventListener('DOMContentLoaded', () => {
                 showNeonNotification("Gabim në rrjet!", "error");
             }
         });
+
+        function renderDashboardCharts() {
+            if (typeof Chart === 'undefined') return;
+
+            const monthlyDataElement = document.getElementById('monthlyChartData');
+            const categoryDataElement = document.getElementById('categoryChartData');
+            const monthlyCanvas = document.getElementById('monthlyChart');
+            const categoryCanvas = document.getElementById('categoryChart');
+            if (!monthlyDataElement || !categoryDataElement || !monthlyCanvas || !categoryCanvas) return;
+
+            const monthlyData = JSON.parse(monthlyDataElement.textContent);
+            const categoryData = JSON.parse(categoryDataElement.textContent);
+
+            new Chart(monthlyCanvas, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.map(item => item.month_key),
+                    datasets: [{
+                        label: 'Ankesat',
+                        data: monthlyData.map(item => item.total),
+                        borderColor: '#00f3ff',
+                        backgroundColor: 'rgba(0, 243, 255, 0.12)',
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#f8fafc' } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } },
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(148, 163, 184, 0.12)' } }
+                    }
+                }
+            });
+
+            new Chart(categoryCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: categoryData.map(item => item.category_name),
+                    datasets: [{
+                        data: categoryData.map(item => item.total),
+                        backgroundColor: ['#00f3ff', '#38bdf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#fb7185']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#f8fafc' } } }
+                }
+            });
+        }
+
+        async function loadNotifications() {
+            const badge = document.getElementById('notificationBadge');
+            const panel = document.getElementById('notificationPanel');
+            if (!badge || !panel) return;
+
+            try {
+                const response = await fetch('/api/notifications');
+                if (!response.ok) return;
+                const data = await response.json();
+                badge.textContent = data.unread_count;
+                badge.classList.toggle('d-none', data.unread_count === 0);
+                panel.innerHTML = data.notifications.length
+                    ? data.notifications.map(item => `
+                        <a href="${escapeHtml(item.link || '#')}"
+                           class="notification-item ${item.is_read ? '' : 'unread'}"
+                           onclick="markNotificationRead(${item.id})">
+                            <div class="fw-semibold text-info">${escapeHtml(item.title)}</div>
+                            <div class="small">${escapeHtml(item.message)}</div>
+                            <div class="text-secondary small mt-1">${escapeHtml(item.created_at)}</div>
+                        </a>
+                    `).join('')
+                    : '<div class="text-secondary small p-3">Nuk keni njoftime.</div>';
+            } catch (error) {
+                console.error('Notification error:', error);
+            }
+        }
+
+        function toggleNotifications() {
+            const panel = document.getElementById('notificationPanel');
+            if (!panel) return;
+            panel.classList.toggle('d-none');
+            if (!panel.classList.contains('d-none')) loadNotifications();
+        }
+
+        async function markNotificationRead(notificationId) {
+            await fetch(`/api/notifications/${notificationId}/read`, { method: 'POST' });
+        }
     }
 
     const searchInput = document.getElementById('searchInput');
@@ -151,7 +243,9 @@ function openComplaintByIndex(index) {
         complaint_type: item.complaint_type || 'Online',
         category: item.category_name || item.category || 'Tjetër',
         description: item.description || '',
-        admin_comment: item.admin_comment || item.admin_response || ''
+        admin_comment: item.admin_comment || item.admin_response || '',
+        status: item.status || 'Në pritje',
+        tracking_token: item.tracking_token || ''
     });
 }
 
@@ -263,6 +357,8 @@ function openComplaintPost(complaintData) {
     const typeEl = document.getElementById('postComplaintType');
     const catEl = document.getElementById('postCategory');
     const descEl = document.getElementById('postDescription');
+    const trackingLinkBox = document.getElementById('trackingLinkBox');
+    const trackingLink = document.getElementById('trackingLink');
     const clientCommentBox = document.getElementById('clientAdminCommentBox');
     const clientCommentText = document.getElementById('clientAdminCommentText');
 
@@ -272,6 +368,12 @@ function openComplaintPost(complaintData) {
     if (typeEl) typeEl.textContent = complaintData.complaint_type || 'Online';
     if (catEl) catEl.textContent = complaintData.category || 'Tjetër';
     if (descEl) descEl.textContent = complaintData.description || '';
+    if (trackingLinkBox && trackingLink && complaintData.tracking_token) {
+        trackingLink.href = `/track/${encodeURIComponent(complaintData.tracking_token)}`;
+        trackingLinkBox.classList.remove('d-none');
+    } else if (trackingLinkBox) {
+        trackingLinkBox.classList.add('d-none');
+    }
 
     if (clientCommentBox && clientCommentText) {
         if (complaintData.admin_comment) {
@@ -310,10 +412,60 @@ function openComplaintPost(complaintData) {
     }
 
     postView.classList.remove('d-none');
+    loadComplaintRating(complaintData.id, complaintData.status);
     loadComplaintHistory(complaintData.id);
     loadComplaintComments(complaintData.id);
     loadComplaintAttachments(complaintData.id);
     postView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function loadComplaintRating(complaintId, status) {
+    const box = document.getElementById('complaintRatingBox');
+    if (!box) return;
+    box.classList.toggle('d-none', status !== 'Zgjidhur');
+    if (status !== 'Zgjidhur') return;
+
+    try {
+        const response = await fetch(`/api/complaints/${complaintId}/rating`);
+        if (!response.ok) return;
+        const rating = await response.json();
+        if (rating.rating) {
+            setComplaintRating(rating.rating);
+            const feedback = document.getElementById('complaintRatingFeedback');
+            if (feedback) feedback.value = rating.feedback || '';
+        }
+    } catch (error) {
+        console.error('Rating error:', error);
+    }
+}
+
+function setComplaintRating(rating) {
+    activeComplaintRating = rating;
+    document.querySelectorAll('.rating-button').forEach(button => {
+        button.classList.toggle('selected', Number(button.dataset.rating) === rating);
+    });
+}
+
+async function saveComplaintRating() {
+    if (!activeComplaintId || activeComplaintRating < 1) {
+        showNeonNotification('Zgjidhni një vlerësim nga 1 deri në 5.', 'error');
+        return;
+    }
+    const feedback = document.getElementById('complaintRatingFeedback');
+    const response = await fetch(`/api/complaints/${activeComplaintId}/rating`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            rating: activeComplaintRating,
+            feedback: feedback ? feedback.value.trim() : ''
+        })
+    });
+    if (response.ok) {
+        showNeonNotification('Faleminderit për vlerësimin!', 'success');
+    } else {
+        const data = await response.json();
+        showNeonNotification(data.error || 'Vlerësimi nuk u ruajt.', 'error');
+    }
 }
 
 async function loadComplaintComments(complaintId) {

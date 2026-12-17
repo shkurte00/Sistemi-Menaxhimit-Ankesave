@@ -7,6 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </head>
 <body class="admin-body">
@@ -24,6 +25,11 @@
                     <span>Administrator Aktiv</span>
                 </div>
                 <a href="{{ url_for('index') }}" class="btn-advanced">Faqja Kryesore</a>
+                <a href="{{ url_for('audit_log') }}" class="btn-advanced">Audit Log</a>
+                <button type="button" class="notification-bell" onclick="toggleNotifications()" aria-label="Njoftime">
+                    <i class="fa-solid fa-bell"></i>
+                    <span id="notificationBadge" class="notification-badge d-none">0</span>
+                </button>
                 <a href="/logout" class="btn-logout-custom">Logout</a>
             </div>
         </div>
@@ -39,6 +45,12 @@
                 <i class="fa-solid fa-magnifying-glass search-icon"></i>
                 <input type="text" id="adminSearchInput" class="search-input" placeholder="Kërko klientin, kategorinë...">
             </div>
+            <a href="{{ url_for('export_admin_pdf') }}" class="btn-advanced">
+                <i class="fa-solid fa-file-pdf me-1"></i>Shkarko PDF
+            </a>
+            <a href="{{ url_for('export_admin_csv') }}" class="btn-advanced">
+                <i class="fa-solid fa-file-csv me-1"></i>Shkarko CSV
+            </a>
         </div>
 
         <div class="row g-3 mb-3">
@@ -48,6 +60,24 @@
             <div class="col-md-2 col-6"><div class="metric-card"><div><div class="metric-title">Të zgjidhura</div><div class="metric-value text-emerald">{{ stats.resolved or 0 }}</div></div></div></div>
             <div class="col-md-2 col-6"><div class="metric-card"><div><div class="metric-title">Të refuzuara</div><div class="metric-value text-danger">{{ stats.rejected or 0 }}</div></div></div></div>
         </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-8">
+                <div class="panel-card p-3">
+                    <h6 class="text-info mb-3">Ankesat për 6 muajt e fundit</h6>
+                    <canvas id="monthlyChart" height="120"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="panel-card p-3">
+                    <h6 class="text-info mb-3">Ankesat sipas kategorisë</h6>
+                    <canvas id="categoryChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <script id="monthlyChartData" type="application/json">{{ monthly_stats|tojson }}</script>
+        <script id="categoryChartData" type="application/json">{{ category_stats|tojson }}</script>
 
         <form method="GET" class="panel-card p-3 mb-3">
             <div class="row g-2 align-items-end">
@@ -147,6 +177,8 @@
                                                 complaint_type: {{ (complaint.complaint_type or "Online")|tojson }},
                                                 category: {{ (complaint.category_name or "Tjetër")|tojson }},
                                                 description: {{ (complaint.description or "")|tojson }},
+                                                status: {{ (complaint.status or "Në pritje")|tojson }},
+                                                tracking_token: {{ (complaint.tracking_token or "")|tojson }},
                                                 admin_comment: {{ (complaint.admin_comment or complaint.admin_response or "")|tojson }},
                                                 assigned_admin_id: {{ (complaint.assigned_admin_id or "")|tojson }},
                                                 due_at: {{ (complaint.due_at|string or "")|tojson }}
@@ -212,6 +244,11 @@
             </div>
 
             <p class="text-light mb-3" id="postDescription"></p>
+            <div id="trackingLinkBox" class="mb-3 d-none">
+                <a id="trackingLink" href="#" target="_blank" rel="noopener" class="text-info text-decoration-none">
+                    <i class="fa-solid fa-link me-1"></i>Hap ndjekjen publike të ankesës
+                </a>
+            </div>
 
             <div id="adminCommentBox" class="border-top border-secondary pt-3">
                 <label for="adminCommentInput" class="form-label-custom">Komenti i Administratorit</label>
@@ -254,5 +291,6 @@
             </div>
         </div>
     </div>
+    <div id="notificationPanel" class="notification-panel d-none"></div>
 </body>
 </html>

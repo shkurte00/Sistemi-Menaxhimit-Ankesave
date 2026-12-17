@@ -1,5 +1,37 @@
 # Sistemi për Menaxhimin e Ankesave dhe Kërkesave të Klientit
 
+## Konfigurimi i hyrjes sociale dhe PDF-së
+
+1. Kopjoni `.env.example` në `.env` dhe vendosni `SECRET_KEY` dhe të dhënat e MySQL.
+2. Për Google/Gmail, krijoni OAuth Client në Google Cloud Console dhe vendosni
+   `GOOGLE_CLIENT_ID` dhe `GOOGLE_CLIENT_SECRET`. Callback-i është
+   `http://localhost:5000/oauth/google/callback`.
+3. Për Facebook, krijoni aplikacion në Meta for Developers dhe vendosni
+   `FACEBOOK_CLIENT_ID` dhe `FACEBOOK_CLIENT_SECRET`. Callback-i është
+   `http://localhost:5000/oauth/facebook/callback`.
+4. Për GitHub, krijoni OAuth App dhe vendosni `GITHUB_CLIENT_ID` dhe
+   `GITHUB_CLIENT_SECRET`. Callback-i është
+   `http://localhost:5000/oauth/github/callback`.
+5. Për prodhim, përdorni HTTPS dhe vendosni `COOKIE_SECURE=true`.
+6. Administratorët mund të shkarkojnë raportin PDF nga paneli në
+   `/admin/export/pdf`. Raporti përfshin përdoruesit, kategoritë, statistikat
+   dhe të gjitha ankesat; fjalëkalimet nuk eksportohen.
+
+## Profil, ndjekje publike dhe vlerësim
+
+- Përdoruesit ndryshojnë emrin, telefonin dhe fjalëkalimin nga `/profile`.
+- Çdo ankesë ka një kod unik për ndjekje pa hyrje në `/track/<kod>`.
+- Klienti vlerëson ankesën nga 1 deri në 5 pasi ajo zgjidhet.
+- Administratorët marrin njoftime për ankesa që kanë kaluar afatin.
+
+## Njoftime, verifikim dhe raportim
+
+- Regjistrimet e reja kërkojnë verifikim të email-it përpara hyrjes.
+- Përdoruesit marrin njoftime në sistem për ndryshime statusi, komente dhe caktime.
+- Administratori ka grafikë për ankesa mujore dhe sipas kategorisë.
+- Veprimet administrative ruhen në `/admin/audit-log`.
+- Të dhënat mund të eksportohen si CSV në `/admin/export/csv`.
+
 
 ## 1. Analiza e Problemit dhe Konteksti
 

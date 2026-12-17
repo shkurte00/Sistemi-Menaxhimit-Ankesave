@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profili im</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-advanced py-2 mb-4">
+        <div class="container-fluid px-4">
+            <a href="{{ url_for('index') }}" class="btn-advanced">Kthehu</a>
+            <span class="text-gradient fw-bold">Profili im</span>
+        </div>
+    </nav>
+    <main class="container pb-4">
+        <section class="panel-card p-4 mx-auto" style="max-width: 720px;">
+            {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+            {% if message %}<div class="success-msg">{{ message }}</div>{% endif %}
+            <div class="mb-4">
+                <h3 class="text-gradient">Të dhënat e llogarisë</h3>
+                <p class="text-secondary mb-0">{{ user.email }} · {{ user.role }}</p>
+            </div>
+            <form method="POST">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="full_name" class="form-label-custom">Emri i plotë</label>
+                        <input id="full_name" name="full_name" class="form-control-advanced w-100" value="{{ user.full_name }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label-custom">Telefoni (opsional)</label>
+                        <input id="phone" name="phone" class="form-control-advanced w-100" value="{{ user.phone or '' }}" placeholder="+355 ...">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="current_password" class="form-label-custom">Fjalëkalimi aktual</label>
+                        <input type="password" id="current_password" name="current_password" class="form-control-advanced w-100">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="new_password" class="form-label-custom">Fjalëkalimi i ri</label>
+                        <input type="password" id="new_password" name="new_password" minlength="8" class="form-control-advanced w-100">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn-advanced">Ruaj ndryshimet</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
